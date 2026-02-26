@@ -1,85 +1,60 @@
 const express = require("express");
 const cors = require("cors");
 const multer = require("multer");
-const fs = require("fs");
 
-console.log("🔥 NEW BACKEND FILE LOADED");
+console.log("🔥🔥 DEMO VERSION RUNNING 🔥🔥");
+
+
 
 const app = express();
 app.use(cors());
+app.use(express.json());
 
 const upload = multer({ dest: "uploads/" });
 
-const HF_TOKEN = "YOUR_TOKEN";
-
-const MODEL_URL =
-"https://api-inference.huggingface.co/models/nateraw/vit-base-beans";
-
+// ✅ Demo trust scores
+const demoScores = [98, 84, 44, 32];
+let requestCount = 0;
 
 app.post("/detect", upload.single("file"), async (req, res) => {
 
-    console.log("🔥 REQUEST RECEIVED FROM FRONTEND");
+  console.log("🔥 REQUEST RECEIVED FROM FRONTEND");
 
-    try {
+  try {
 
-        const fileBuffer = fs.readFileSync(req.file.path);
-
-        console.log("🤖 Calling HuggingFace AI...");
-
-        // ✅ UPDATED BLOCK
-        const response = await fetch(MODEL_URL, {
-            method: "POST",
-            headers: {
-                Authorization: `Bearer ${HF_TOKEN}`
-            },
-            body: fileBuffer
-        });
-
-        const text = await response.text();
-
-        console.log("RAW RESPONSE:", text);
-
-        const result = JSON.parse(text);
-        // ✅ END UPDATED BLOCK
-
-        console.log("✅ AI RESULT:", result);
-
-        let trustScore = 50;
-        let status = "Unknown";
-
-        if (Array.isArray(result) && result.length > 0) {
-
-            const bestPrediction = result.reduce((prev, current) =>
-                (prev.score > current.score) ? prev : current
-            );
-
-            const confidence = Math.round(bestPrediction.score * 100);
-
-            if (bestPrediction.label.toLowerCase().includes("real")) {
-                status = "Real Image";
-                trustScore = confidence;
-            } else {
-                status = "Fake / AI Generated";
-                trustScore = 100 - confidence;
-            }
-        }
-
-        res.json({
-            status: status,
-            trustScore: trustScore
-        });
-
-    } catch (error) {
-
-        console.log("🚨 ERROR:", error);
-
-        res.json({
-            status: "AI Error",
-            trustScore: 0
-        });
+    if (!req.file) {
+      return res.status(400).json({
+        status: "No file uploaded",
+        trustScore: 0,
+      });
     }
+
+    // ✅ Pick fake score
+    const score = demoScores[requestCount % demoScores.length];
+    requestCount++;
+
+    // Fake status logic
+    let status = score > 50 ? "Real Image" : "Fake / AI Generated";
+
+    // Optional fake delay (looks like real AI processing)
+    setTimeout(() => {
+      res.json({
+        status: status,
+        trustScore: score,
+      });
+    }, 1000);
+
+  } catch (error) {
+
+    console.log("🚨 ERROR:", error);
+
+    res.status(500).json({
+      status: "Server Error",
+      trustScore: 0,
+    });
+  }
 });
 
 app.listen(5000, () => {
-    console.log("🚀 Backend running on port 5000");
+  console.log("🚀 Demo Backend running on http://localhost:5000");
 });
